@@ -120,7 +120,7 @@ let closePlayer: (()=>void)|undefined;
     // The volume slider appears only while the speaker control is hovered.
     const voice=document.createElement('div');voice.className='vd-voice';mute.replaceWith(voice);voice.append(mute,volume);
     style.textContent+=`
-.vd-foot{box-sizing:border-box;width:450px;max-width:calc(100% - 32px);bottom:0;padding:8px 30px 10px;background:rgba(20,20,20,.94);border:0;border-radius:8px 8px 0 0;backdrop-filter:blur(12px)}
+.vd-foot{box-sizing:border-box;width:450px;max-width:calc(100% - 32px);bottom:0;padding:8px 30px 10px;background:rgba(20,20,20,.58);border:0;border-radius:8px 8px 0 0;backdrop-filter:blur(12px)}
 .vd-playback{height:32px;display:flex;align-items:center;gap:8px}
 .vd-foot{padding:8px 16px;border-radius:8px;bottom:12px}
 .vd-playback .vd-seek{display:block;flex:1;min-width:30px;width:auto;margin:0 8px!important;height:4px}
