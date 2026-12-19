@@ -29,10 +29,12 @@ export default function init() {
       let elementId='';
       for(let c=(el as any).__vueParentComponent;c;c=c.parent){const e=c.props?.msgElement;if(e?.videoElement || isVideoFile(e)){elementId=e.elementId;break;}}
       elementId ||= el.getAttribute('element-id') || msg.elements.find((e:any)=>e.videoElement || isVideoFile(e))?.elementId;
+      const selected=msg.elements.find((e:any)=>e.elementId===elementId);
+      const visit=location.hash.startsWith('#/forward/')&&selected?.videoElement?JSON.parse(JSON.stringify({downloadType:2,thumbSize:0,msgId:msg.msgId,msgRandom:msg.msgRandom,msgSeq:msg.msgSeq,msgTime:msg.msgTime,chatType:msg.chatType,senderUid:msg.senderUid,peerUid:msg.peerUid,guildId:msg.guildId,elem:selected,useHttps:true,triggerType:0})):undefined;
       const rawFile=msg.elements.find((e:any)=>e.elementId===elementId)?.fileElement;
       const file=rawFile?{fileName:String(rawFile.fileName||''),fileUuid:String(rawFile.fileUuid||''),fileBizId:Number(rawFile.fileBizId)||0,fileSha:String(rawFile.fileSha||'')}:undefined;
-      await rpc.call('open-player',{chatType:msg.chatType,peerUid:msg.peerUid,guildId:msg.guildId,peerUin:msg.peerUin,msgId:msg.msgId,elementId,file});
-    }catch(err){if(b){b.title=String(err);b.textContent='重试播放';}console.error('[VideoDirect]',err);}
+      await rpc.call('open-player',{chatType:msg.chatType,peerUid:msg.peerUid,guildId:msg.guildId,peerUin:msg.peerUin,msgId:msg.msgId,elementId,file,visit});
+    }catch(err){if(b){b.title=String(err);b.textContent='播放失败（悬停查看原因）';}console.error('[VideoDirect]',err);}
     finally{opening.delete(key);if(b){b.disabled=false;if(b.textContent==='正在打开…')b.textContent='▶ 直链播放';}}
   }
   const click=(e:MouseEvent)=>{

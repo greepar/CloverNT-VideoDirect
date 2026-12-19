@@ -6,10 +6,15 @@ import { readFileSync } from 'node:fs';
 const playerWindows=new Set<BrowserWindow>();
 export default definePlugin({
   onLoad(ctx) {
-    ctx.bridge.handle('open-player', async (q: {chatType:number;peerUid:string;msgId:string;elementId:string;guildId?:string;peerUin?:string;file?:{fileName:string;fileUuid:string;fileBizId?:number;fileSha?:string}}) => {
+    ctx.bridge.handle('open-player', async (q: {chatType:number;peerUid:string;msgId:string;elementId:string;guildId?:string;peerUin?:string;visit?:Record<string,unknown>;file?:{fileName:string;fileUuid:string;fileBizId?:number;fileSha?:string}}) => {
       if (!q || !Number.isInteger(q.chatType) || !q.peerUid || !q.msgId || !q.elementId) throw new Error('视频消息信息不完整');
       let url:string;
-      if(q.file){
+      if(q.visit){
+        const r=await ctx.nt.callWrapperService('getRichMediaService','getVideoPlayUrlInVisit',[q.visit]) as any;
+        const urls=r?.urlResult;
+        url=[...(urls?.domainUrl||[]),...(urls?.v4IpUrl||[]),...(urls?.v6IpUrl||[])].find((entry:any)=>/^https?:\/\//i.test(entry?.url))?.url;
+        if(!url)throw new Error(`QQ 无法取得此聊天记录视频的地址（${r?.result ?? 'unknown'}: ${r?.errMsg || '地址不可用'}），请尝试 QQ 原生播放确认资源是否仍有效`);
+      }else if(q.file){
         if(!/\.(mp4|mov|m4v|webm|ogv|ogg|mkv|avi)$/i.test(q.file.fileName)||!q.file.fileUuid)throw new Error('不是可播放的视频附件');
         if(q.chatType===2)url=await ctx.nt.file.getGroupFileUrl(q.peerUid,q.file.fileUuid,q.file.fileBizId || 0);
         else {if(!q.peerUin)throw new Error('缺少好友号码');url=await ctx.nt.file.getPrivateFileUrl(q.peerUin,q.file.fileUuid,q.file.fileSha || '');}
