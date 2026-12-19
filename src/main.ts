@@ -6,10 +6,12 @@ import { readFileSync } from 'node:fs';
 const playerWindows=new Set<BrowserWindow>();
 export default definePlugin({
   onLoad(ctx) {
-    ctx.bridge.handle('open-player', async (q: {chatType:number;peerUid:string;msgId:string;elementId:string;guildId?:string;peerUin?:string;visit?:Record<string,unknown>;file?:{fileName:string;fileUuid:string;fileBizId?:number;fileSha?:string}}) => {
+    ctx.bridge.handle('open-player', async (q: {chatType:number;peerUid:string;msgId:string;elementId:string;guildId?:string;peerUin?:string;root?:{msgId:string;peerUid:string;chatType:number;guildId?:string};visit?:Record<string,unknown>;file?:{fileName:string;fileUuid:string;fileBizId?:number;fileSha?:string}}) => {
       if (!q || !Number.isInteger(q.chatType) || !q.peerUid || !q.msgId || !q.elementId) throw new Error('视频消息信息不完整');
       let url:string;
-      if(q.visit){
+      if(q.root&&!q.file){
+        url=await ctx.nt.richMedia.getVideoPlayUrl({chatType:q.root.chatType,peerUid:q.root.peerUid,guildId:q.root.guildId||''},q.root.msgId,q.elementId);
+      }else if(q.visit){
         const r=await ctx.nt.callWrapperService('getRichMediaService','getVideoPlayUrlInVisit',[q.visit]) as any;
         const urls=r?.urlResult;
         url=[...(urls?.domainUrl||[]),...(urls?.v4IpUrl||[]),...(urls?.v6IpUrl||[])].find((entry:any)=>/^https?:\/\//i.test(entry?.url))?.url;
