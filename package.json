@@ -1,6 +1,6 @@
 {
   "name": "clovernt-video-direct",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "license": "GPL-3.0-only",
@@ -8,5 +8,7 @@
     "build": "node scripts/build.mjs",
     "package": "npm run build && python3 scripts/package.py"
   },
-  "devDependencies": {"esbuild": "0.28.2"}
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
 }
