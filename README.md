@@ -11,7 +11,7 @@ CloverNT 视频直链播放插件，使用 TypeScript 编写。
 
 ## 安装
 
-从 [Releases](https://github.com/greepar/CloverNT-VideoDirect/releases) 下载 `VideoDirect-v0.1.1.zip`，解压后将 `VideoDirect` 文件夹放入 CloverLoader 的 `plugins/` 目录，在插件管理中加载或重启 QQ。
+从 [Releases](https://github.com/greepar/CloverNT-VideoDirect/releases) 下载 `VideoDirect-v0.1.2.zip`，解压后将 `VideoDirect` 文件夹放入 CloverLoader 的 `plugins/` 目录，在插件管理中加载或重启 QQ。
 
 需要已安装并启用 CloverCore，且该版本 SDK 提供 `nt.richMedia.getVideoPlayUrl`、`nt.file.getGroupFileUrl` 和 `nt.file.getPrivateFileUrl`。
 无需开启远程调试，也无需配置访问令牌。
