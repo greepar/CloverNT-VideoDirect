@@ -68,15 +68,45 @@ let closePlayer: (()=>void)|undefined;
     const fmt=(n:number)=>{n=Number.isFinite(n)?Math.floor(n):0;return `${Math.floor(n/60).toString().padStart(2,'0')}:${(n%60).toString().padStart(2,'0')}`;};
     const sync=()=>{const d=video.duration;seek.disabled=!Number.isFinite(d)||d<=0;seek.max=String(Number.isFinite(d)?d:100);seek.value=String(video.currentTime);time.textContent=`${fmt(video.currentTime)} / ${fmt(d)}`;const state=video.paused?'paused':'playing';if(toggle.dataset.state!==state){toggle.dataset.state=state;toggle.innerHTML=icon(video.paused?playPath:pausePath);}};
     const togglePlay=()=>{if(video.paused)void video.play().catch(()=>{status.textContent='请重试播放';});else video.pause();};
-    toggle.onclick=togglePlay;video.onclick=togglePlay;
+    const speedHint=document.createElement('div');
+    speedHint.textContent='▶▶ 2 倍速播放';speedHint.hidden=true;
+    speedHint.style.cssText='position:absolute;top:56px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:16px;background:#0009;color:#fff;font-size:13px;pointer-events:none;z-index:2';
+    panel.append(speedHint);
+    let pressTimer:ReturnType<typeof setTimeout>|undefined;
+    let heldPointer:number|undefined;
+    let boosted=false,suppressClick=false,previousRate=1;
+    const releaseSpeed=()=>{
+      clearTimeout(pressTimer);pressTimer=undefined;
+      if(boosted){video.playbackRate=previousRate;boosted=false;}
+      speedHint.hidden=true;
+      if(heldPointer!==undefined&&video.hasPointerCapture(heldPointer))video.releasePointerCapture(heldPointer);
+      heldPointer=undefined;
+    };
+    video.addEventListener('pointerdown',e=>{
+      if(e.button!==0||heldPointer!==undefined)return;
+      heldPointer=e.pointerId;suppressClick=false;
+      video.setPointerCapture(e.pointerId);
+      pressTimer=setTimeout(()=>{
+        if(video.paused||video.ended)return;
+        previousRate=video.playbackRate;video.playbackRate=2;boosted=true;suppressClick=true;speedHint.hidden=false;
+      },300);
+    });
+    video.addEventListener('pointerup',releaseSpeed);
+    video.addEventListener('pointercancel',()=>{suppressClick=true;releaseSpeed();});
+    video.addEventListener('lostpointercapture',releaseSpeed);
+    window.addEventListener('blur',releaseSpeed);
+    window.addEventListener('beforeunload',releaseSpeed);
+    video.addEventListener('pause',releaseSpeed);video.addEventListener('ended',releaseSpeed);
+    toggle.onclick=togglePlay;
+    video.onclick=()=>{if(suppressClick){suppressClick=false;return;}togglePlay();};
     video.ontimeupdate=sync;video.onloadedmetadata=sync;video.onplay=sync;video.onpause=sync;video.onended=sync;
     video.onwaiting=()=>{status.textContent='正在缓冲…';};video.onplaying=()=>{status.textContent='';};
     seek.oninput=()=>{video.currentTime=Number(seek.value);sync();};
     volume.oninput=()=>{video.volume=Number(volume.value);video.muted=false;mute.style.opacity='1';};
     mute.onclick=()=>{video.muted=!video.muted;mute.style.opacity=video.muted?'0.4':'1';mute.setAttribute('aria-label',video.muted?'取消静音':'静音');};
     fullscreen.onclick=()=>{void (document.fullscreenElement?document.exitFullscreen():panel.requestFullscreen()).catch(()=>{status.textContent='无法进入全屏';});};
-    const close=()=>{if(document.fullscreenElement===panel)void document.exitFullscreen();video.pause();video.removeAttribute('src');video.load();backdrop.remove();document.removeEventListener('keydown',key,true);if(closePlayer===close)closePlayer=undefined;previousFocus?.focus();window.close();};
-    const key=(e:KeyboardEvent)=>{if(e.key==='Escape' && document.fullscreenElement){return;}if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}else if(e.key===' ' && !(e.target instanceof HTMLInputElement)){e.preventDefault();togglePlay();}else if(e.key==='Tab'){const focusable=[...panel.querySelectorAll<HTMLElement>('button:not([hidden]),input:not([disabled])')];const first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&(document.activeElement===first||document.activeElement===panel)){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}};
+    const close=()=>{releaseSpeed();if(document.fullscreenElement===panel)void document.exitFullscreen();video.pause();video.removeAttribute('src');video.load();backdrop.remove();document.removeEventListener('keydown',key,true);if(closePlayer===close)closePlayer=undefined;previousFocus?.focus();window.close();};
+    const key=(e:KeyboardEvent)=>{if(e.key==='Escape' && document.fullscreenElement){return;}if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}else if((e.key==='ArrowLeft'||e.key==='ArrowRight') && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLElement&&e.target.isContentEditable)){if(Number.isFinite(video.duration)){e.preventDefault();e.stopPropagation();video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+(e.key==='ArrowRight'?5:-5)));sync();}}else if(e.key===' ' && !(e.target instanceof HTMLInputElement)){e.preventDefault();togglePlay();}else if(e.key==='Tab'){const focusable=[...panel.querySelectorAll<HTMLElement>('button:not([hidden]),input:not([disabled])')];const first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&(document.activeElement===first||document.activeElement===panel)){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}};
     closePlayer=close;exit.onclick=close;backdrop.onclick=e=>{if(e.target===backdrop)close();};document.addEventListener('keydown',key,true);
     // Match QQ image-viewer: compact playback row above the view tools.
     const current=document.createElement('span');current.className='vd-clock';
