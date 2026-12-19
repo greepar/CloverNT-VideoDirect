@@ -1,0 +1,13 @@
+{
+  "name": "VideoDirect",
+  "description": "聊天视频直链在线播放",
+  "version": "0.1.0",
+  "author": "greepar",
+  "type": "js",
+  "format": "esm",
+  "entry": "main.js",
+  "rendererEntry": "renderer.js",
+  "environments": [
+    "desktop"
+  ]
+}
